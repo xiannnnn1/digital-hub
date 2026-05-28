@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Hub - Premium Subscriptions</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h1>🎯 Digital Hub</h1>
+            </div>
+            <div class="nav-menu">
+                <ul>
+                    <li><a href="index.html" class="active">Home</a></li>
+                    <li><a href="products.html">Shop</a></li>
+                    <li><a href="#" id="nav-login" onclick="goToLogin()">Login</a></li>
+                </ul>
+            </div>
+            <div class="nav-user" id="nav-user" style="display: none;">
+                <span id="nav-username"></span>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h2>Premium Subscriptions at Unbeatable Prices</h2>
+            <p>Get instant access to Netflix, Spotify, Canva Pro, and more</p>
+            <a href="products.html" class="btn btn-primary">Shop Now</a>
+        </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="featured">
+        <div class="container">
+            <h2>Featured Products</h2>
+            <div class="products-grid" id="featured-products">
+                <!-- Products will be loaded here by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Loading Spinner -->
+    <div class="loading-spinner" id="loading" style="display: none;"></div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Load featured products on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadFeaturedProducts();
+            updateNavBar();
+        });
+
+        async function loadFeaturedProducts() {
+            try {
+                showLoading(true);
+                const { data, error } = await supabase
+                    .from('products')
+                    .select('*')
+                    .limit(6);
+
+                if (error) throw error;
+
+                const container = document.getElementById('featured-products');
+                container.innerHTML = '';
+
+                if (!data || data.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; grid-column: 1/-1;">No products available</p>';
+                    return;
+                }
+
+                data.forEach(product => {
+                    const card = createProductCard(product);
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading products:', error);
+                showToast('Error loading products', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function createProductCard(product) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            const inStock = product.stock > 0;
+            
+            card.innerHTML = `
+                <div class="product-image">
+                    <img src="${product.image_url}" alt="${product.name}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22%3E%3Crect fill=%22%23333%22 width=%22300%22 height=%22300%22/%3E%3Ctext fill=%22%23666%22 font-size=%2220%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3ENo Image%3C/text%3E%3C/svg%3E'">
+                </div>
+                <div class="product-info">
+                    <h3>${product.name}</h3>
+                    <p class="product-code">Code: ${product.product_code}</p>
+                    <p class="product-price">₱${parseFloat(product.price).toFixed(2)}</p>
+                    <p class="product-stock ${inStock ? 'in-stock' : 'out-of-stock'}">
+                        Stock: ${product.stock} ${inStock ? '✓' : '✗'}
+                    </p>
+                    <button class="btn btn-secondary" onclick="buyProduct(${product.id})" ${!inStock ? 'disabled' : ''}>
+                        ${inStock ? 'Buy Now' : 'Out of Stock'}
+                    </button>
+                </div>
+            `;
+            return card;
+        }
+
+        function buyProduct(productId) {
+            const user = getCurrentUser();
+            if (!user) {
+                showToast('Please login first', 'warning');
+                setTimeout(() => goToLogin(), 1500);
+                return;
+            }
+            window.location.href = `checkout.html?product_id=${productId}`;
+        }
+
+        function goToLogin() {
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
